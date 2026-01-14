@@ -1,14 +1,15 @@
 import mongoose from "mongoose";
 import { productType } from "../types/productType";
+import { boolean } from "zod";
 
 const productSchema = new mongoose.Schema<productType>(
     {
-       title:{type:String,required:true,trim:true},
-       description:{type:String},
+       name:{type:String,required:true,trim:true},
        price:{type:Number,required:true,min:0},
-       quantity:{type:Number,required:true,min:0},
-       category:{type:[String],required:true},
-
+       category:{type:String,required:true},
+       inStock:{type:Boolean,default:true},
+       tage:{type:[String],required:true,min:0},
+       isDeleted:{type: Boolean,default: false}
     },
     {
         timestamps:true

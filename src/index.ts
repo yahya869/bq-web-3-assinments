@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3001;
 app.use(express.json());
 connectDB();
 
-app.use('/api/users',userRoutes)
+// app.use('/api/users',userRoutes)
 app.use('/api/products',productRoutes)
 
 app.listen(PORT, () => {

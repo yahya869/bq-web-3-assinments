@@ -1,44 +1,53 @@
 import { Request, Response } from "express";
 import productModel from "../models/product-model";
+import { ProductBodySchema } from "../schemas/product-schema";
+import { success } from "zod";
 
 interface ReqBody {
-    title:String,
-    description:String,
-    price:Number,
-    quantity:Number,
-    category:String[]
+  name: String;
+  price: Number;
+  category: String;
+  inStock: boolean;
+  tage: String[];
 }
-interface Payload {
-    title?:String,
-    description?:String,
-    price?:Number,
-    quantity?:Number,
-    category?:String[]
+interface payload {
+  name?: String;
+  price?: Number;
+  category?: String;
+  inStock?: boolean;
+  tage?: String[];
 }
 
-export async function createProduct(req: Request<{}, {}, ReqBody>, res: Response) {
+export const createProduct = async (req: Request, res: Response) => {
   try {
-    const { title, description, price, quantity,category } = req.body;
-    if (!title || !description || !price || !quantity || !category) {
-      return res.status(400).json({
+    const { success, error, data } = ProductBodySchema.safeParse(req.body);
+    if (!success) {
+      res.status(400).json({
+        success: false,
+        message: "Error while parsing schema " + error.issues[0].message,
+      });
+    }
+    const { name, price, category, inStock, tage } = req.body;
+    if (!name || !price || !category || !inStock || !tage) {
+      return res.status(400).json({ 
         success: false,
         message: "all fields are required!",
       });
     }
-    const product = new productModel(req.body);
-    const newproduct = await product.save();
+    
+    const product = await productModel.create(data!);
     res.status(200).json({
       success: true,
-      message: "product created successfully",
-      data: newproduct,
+      message: "created successfully",
+      data: product,
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Internal server Error" + error,
+      message: "internal server error" + error,
     });
   }
-}
+};
 
 export async function getAllProducts(req: Request, res: Response) {
   try {
@@ -56,7 +65,10 @@ export async function getAllProducts(req: Request, res: Response) {
   }
 }
 
-export async function getProductById(req: Request<{ id: string }>, res: Response) {
+export async function getProductById(
+  req: Request<{ id: string }>,
+  res: Response
+) {
   try {
     const { id } = req.params;
     const product = await productModel.findOne({ _id: id });
@@ -79,10 +91,7 @@ export async function getProductById(req: Request<{ id: string }>, res: Response
   }
 }
 
-export async function updateProduct(
-  req: Request<{ id: string }, {}, ReqBody>,
-  res: Response
-) {
+export async function updateProduct(req: Request<{ id: string }, {}, ReqBody>,res: Response) {
   try {
     const isproductFound = await productModel.findOne({ _id: req.params.id });
     if (!isproductFound) {
@@ -91,22 +100,37 @@ export async function updateProduct(
         message: "product not found",
       });
     }
-    let payload: any = {};
-    if (req.body.title) {
-      payload.title = req.body.title;
+    const { success, error, data } = ProductBodySchema.safeParse(req.body);
+    if (!success) {
+      res.status(400).json({
+        success: false,
+        message: "Error while parsing schema " + error.issues[0].message,
+      });
     }
-    if (req.body.description) {
-      payload.description = req.body.description;
+    const { name, price, category, inStock, tage } = req.body;
+    if (!name || !price || !category || !inStock || !tage) {
+      return res.status(400).json({ 
+        success: false,
+        message: "all fields are required!",
+      });
+    }
+    let payload: any = {};
+    if (req.body.name) {
+      payload.name = req.body.name;
     }
     if (req.body.price) {
       payload.price = req.body.price;
     }
-    if (req.body.quantity) {
-      payload.quantity = req.body.quantity;
-    }
     if (req.body.category) {
       payload.category = req.body.category;
     }
+    if (req.body.inStock) {
+      payload.inStock = req.body.inStock;
+    }
+    if (req.body.tage) {
+      payload.tage = req.body.tage;
+    }
+
     const updatedproduct = await productModel.findByIdAndUpdate(
       { _id: req.params.id },
       payload,
@@ -137,8 +161,9 @@ export async function deleteProductById(
         message: "product not found",
       });
     }
-    const deletedproduct = await productModel.findByIdAndDelete({
+    const deletedproduct = await productModel.findByIdAndUpdate({
       _id: req.params.id,
+      isDeleted:true
     });
     res.status(200).json({
       success: true,
