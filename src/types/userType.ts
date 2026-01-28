@@ -1,9 +1,11 @@
 import { Document } from "mongoose";
 
 export interface userType extends Document{
-    name:String,
-    email:String,
-    password:String,
-    age:Number,
-    role:String
+    userName:string,
+    email:string,
+    password:string,
+    age:number,
+    isActive:boolean,
+    role:string,
+    isDeleted:boolean
 }
